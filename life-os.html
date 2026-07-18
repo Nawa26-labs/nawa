@@ -1,0 +1,1190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Life OS — مدير الحياة ٢٠٢٦</title>
+<style>
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f7f7f5;
+    --bg-hover: #f1f1ef;
+    --border: #e9e9e7;
+    --text: #1a1a1a;
+    --text-muted: #9b9b9b;
+    --text-secondary: #6b6b6b;
+    --accent: #2f6def;
+    --accent-soft: #eef3ff;
+    --green: #0d9b6c;
+    --green-soft: #e9f9f3;
+    --orange: #d97706;
+    --orange-soft: #fef3c7;
+    --red: #dc2626;
+    --red-soft: #fef2f2;
+    --purple: #7c3aed;
+    --purple-soft: #f5f3ff;
+    --sidebar-w: 240px;
+    --radius: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --shadow-md: 0 4px 12px rgba(0,0,0,0.1);
+    --font: 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+    --transition: 0.15s ease;
+  }
+  .dark {
+    --bg: #191919;
+    --bg-secondary: #222222;
+    --bg-hover: #2d2d2d;
+    --border: #333333;
+    --text: #e8e8e8;
+    --text-muted: #555555;
+    --text-secondary: #999999;
+    --accent-soft: #1a2a4a;
+    --green-soft: #0d2e22;
+    --orange-soft: #2e1f06;
+    --red-soft: #2e0d0d;
+    --purple-soft: #1f1535;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; font-size: 14px; line-height: 1.6; transition: background var(--transition), color var(--transition); }
+
+  /* Sidebar */
+  .sidebar {
+    width: var(--sidebar-w); min-height: 100vh; background: var(--bg-secondary); border-left: 1px solid var(--border);
+    display: flex; flex-direction: column; position: fixed; right: 0; top: 0; bottom: 0; z-index: 100; transition: transform var(--transition);
+  }
+  .sidebar-header { padding: 16px; border-bottom: 1px solid var(--border); }
+  .workspace-name { font-weight: 700; font-size: 15px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+  .workspace-icon { width: 28px; height: 28px; background: var(--accent); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: #fff; font-size: 14px; }
+  .nav-section { padding: 8px 0; }
+  .nav-label { font-size: 11px; font-weight: 600; color: var(--text-muted); padding: 4px 16px 4px; text-transform: uppercase; letter-spacing: 0.6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 8px; padding: 6px 16px; cursor: pointer;
+    color: var(--text-secondary); font-size: 13.5px; border-radius: 0; transition: background var(--transition), color var(--transition);
+    border: none; background: none; width: 100%; text-align: right;
+  }
+  .nav-item:hover, .nav-item.active { background: var(--bg-hover); color: var(--text); }
+  .nav-item.active { font-weight: 500; }
+  .nav-item .icon { font-size: 16px; width: 20px; text-align: center; flex-shrink: 0; }
+  .sidebar-footer { margin-top: auto; padding: 12px 16px; border-top: 1px solid var(--border); }
+  .dark-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 13px; color: var(--text-secondary); }
+
+  /* Main */
+  .main { margin-right: var(--sidebar-w); flex: 1; min-height: 100vh; display: flex; flex-direction: column; }
+  .topbar { padding: 0 32px; height: 48px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; background: var(--bg); position: sticky; top: 0; z-index: 50; }
+  .topbar-left { display: flex; align-items: center; gap: 12px; }
+  .breadcrumb { font-size: 13px; color: var(--text-secondary); }
+  .search-bar {
+    display: flex; align-items: center; gap: 8px; background: var(--bg-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 5px 12px; font-size: 13px; color: var(--text-secondary); cursor: pointer;
+    transition: border-color var(--transition);
+  }
+  .search-bar:hover { border-color: var(--accent); }
+  .search-bar kbd { background: var(--border); border-radius: 4px; padding: 1px 5px; font-size: 11px; }
+
+  /* Command Palette */
+  .cmd-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 1000; display: none; align-items: flex-start; justify-content: center; padding-top: 15vh; }
+  .cmd-overlay.open { display: flex; }
+  .cmd-palette { background: var(--bg); border: 1px solid var(--border); border-radius: 12px; width: 560px; max-height: 400px; overflow: hidden; box-shadow: var(--shadow-md); }
+  .cmd-input-wrap { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--border); }
+  .cmd-input { flex: 1; border: none; background: none; font-size: 15px; color: var(--text); outline: none; }
+  .cmd-results { overflow-y: auto; max-height: 300px; }
+  .cmd-item { display: flex; align-items: center; gap: 12px; padding: 10px 16px; cursor: pointer; font-size: 13.5px; color: var(--text); transition: background var(--transition); }
+  .cmd-item:hover, .cmd-item.selected { background: var(--bg-hover); }
+  .cmd-item .cmd-icon { font-size: 16px; width: 24px; text-align: center; }
+  .cmd-section-label { padding: 8px 16px 4px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+
+  /* Page content */
+  .page { padding: 32px 48px 80px; max-width: 900px; }
+  .page-title { font-size: 32px; font-weight: 700; margin-bottom: 6px; color: var(--text); line-height: 1.2; }
+  .page-subtitle { color: var(--text-secondary); font-size: 14px; margin-bottom: 28px; }
+
+  /* Cards / Blocks */
+  .block { background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; transition: box-shadow var(--transition); }
+  .block:hover { box-shadow: var(--shadow); }
+  .block-title { font-weight: 600; font-size: 13px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 16px; }
+
+  /* Stats Row */
+  .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+  .stat-card { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .stat-icon { font-size: 20px; margin-bottom: 8px; }
+  .stat-value { font-size: 26px; font-weight: 700; color: var(--text); line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 4px; }
+  .stat-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 600; padding: 2px 6px; border-radius: 100px; margin-top: 6px; }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-orange { background: var(--orange-soft); color: var(--orange); }
+  .badge-blue { background: var(--accent-soft); color: var(--accent); }
+
+  /* Quote block */
+  .quote-block { background: var(--accent-soft); border: 1px solid #c5d8ff; border-right: 3px solid var(--accent); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 20px; }
+  .quote-text { font-size: 14px; color: var(--accent); font-style: italic; }
+
+  /* Habit items */
+  .habit-list { display: flex; flex-direction: column; gap: 8px; }
+  .habit-row {
+    display: flex; align-items: center; gap: 12px; padding: 10px 14px;
+    background: var(--bg-secondary); border-radius: var(--radius); border: 1px solid var(--border);
+    transition: all var(--transition); cursor: pointer;
+  }
+  .habit-row:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .habit-check { width: 18px; height: 18px; border: 2px solid var(--border); border-radius: 4px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; transition: all var(--transition); cursor: pointer; }
+  .habit-check.done { background: var(--green); border-color: var(--green); color: white; }
+  .habit-name { flex: 1; font-size: 14px; color: var(--text); }
+  .habit-streak { font-size: 12px; color: var(--orange); font-weight: 600; }
+  .habit-cat { font-size: 11px; color: var(--text-muted); background: var(--bg-hover); padding: 2px 6px; border-radius: 4px; }
+
+  /* Progress bar */
+  .progress-wrap { background: var(--border); border-radius: 100px; height: 6px; overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 100px; transition: width 0.4s ease; }
+  .fill-green { background: var(--green); }
+  .fill-blue { background: var(--accent); }
+  .fill-orange { background: var(--orange); }
+  .fill-purple { background: var(--purple); }
+
+  /* Database table */
+  .db-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .db-table th { text-align: right; padding: 8px 12px; font-size: 12px; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border); background: var(--bg-secondary); }
+  .db-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text); vertical-align: middle; }
+  .db-table tr:last-child td { border-bottom: none; }
+  .db-table tr:hover td { background: var(--bg-secondary); }
+  .db-table .tag { display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+
+  /* Level badges */
+  .level-beginner { background: var(--orange-soft); color: var(--orange); }
+  .level-mid { background: var(--accent-soft); color: var(--accent); }
+  .level-adv { background: var(--green-soft); color: var(--green); }
+  .level-pro { background: var(--purple-soft); color: var(--purple); }
+
+  /* Status badges */
+  .status-done { background: var(--green-soft); color: var(--green); }
+  .status-prog { background: var(--accent-soft); color: var(--accent); }
+  .status-idle { background: var(--bg-hover); color: var(--text-muted); }
+
+  /* Goal cards */
+  .goal-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; transition: box-shadow var(--transition); }
+  .goal-card:hover { box-shadow: var(--shadow); }
+  .goal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .goal-title { font-weight: 600; font-size: 15px; }
+  .goal-meta { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; }
+
+  /* Week grid */
+  .week-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .week-day { aspect-ratio: 1; border-radius: 6px; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 11px; cursor: pointer; transition: all var(--transition); border: 1px solid var(--border); }
+  .week-day.today { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+  .week-day.has-data { background: var(--accent-soft); }
+  .week-day-label { font-size: 9px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Notes */
+  .note-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; cursor: pointer; transition: all var(--transition); margin-bottom: 10px; }
+  .note-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+  .note-date { font-size: 11px; color: var(--text-muted); margin-bottom: 6px; }
+  .note-preview { font-size: 13.5px; color: var(--text-secondary); }
+
+  /* Modal */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 200; display: none; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg); border-radius: 12px; width: 560px; max-height: 85vh; overflow-y: auto; box-shadow: var(--shadow-md); padding: 28px; }
+  .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+  .modal-title { font-size: 18px; font-weight: 700; }
+  .modal-close { cursor: pointer; color: var(--text-muted); font-size: 20px; background: none; border: none; line-height: 1; }
+  .form-group { margin-bottom: 16px; }
+  .form-label { font-size: 12px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; display: block; }
+  .form-input { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; background: var(--bg); color: var(--text); outline: none; transition: border-color var(--transition); font-family: var(--font); }
+  .form-input:focus { border-color: var(--accent); }
+  .form-select { width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius); font-size: 14px; background: var(--bg); color: var(--text); outline: none; cursor: pointer; }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border-radius: var(--radius); font-size: 13px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text); transition: all var(--transition); }
+  .btn:hover { background: var(--bg-hover); }
+  .btn-primary { background: var(--accent); color: white; border-color: var(--accent); }
+  .btn-primary:hover { background: #2558cc; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-danger { background: var(--red-soft); color: var(--red); border-color: transparent; }
+
+  /* Filter bar */
+  .filter-bar { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; align-items: center; }
+  .filter-chip { padding: 4px 10px; border-radius: 100px; font-size: 12px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-secondary); transition: all var(--transition); }
+  .filter-chip.active, .filter-chip:hover { background: var(--accent); color: white; border-color: var(--accent); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 1px solid var(--border); margin-bottom: 20px; }
+  .tab { padding: 8px 16px; font-size: 13.5px; cursor: pointer; color: var(--text-secondary); border-bottom: 2px solid transparent; margin-bottom: -1px; transition: all var(--transition); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+  /* Savings chart */
+  .savings-bar-wrap { margin-bottom: 10px; }
+  .savings-bar-label { display: flex; justify-content: space-between; font-size: 12px; color: var(--text-secondary); margin-bottom: 4px; }
+  .savings-bar-val { font-weight: 600; color: var(--text); }
+
+  /* Quick add */
+  .quick-add-row { display: flex; gap: 8px; margin-bottom: 24px; flex-wrap: wrap; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .sidebar { transform: translateX(100%); }
+    .sidebar.open { transform: translateX(0); }
+    .main { margin-right: 0; }
+    .page { padding: 20px 16px; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* Animations */
+  @keyframes slideIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  .page { animation: slideIn 0.18s ease; }
+  
+  /* XP bar */
+  .xp-bar-wrap { display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: var(--purple-soft); border-radius: var(--radius); border: 1px solid #ddd5ff; margin-bottom: 20px; }
+  .xp-label { font-size: 12px; font-weight: 600; color: var(--purple); white-space: nowrap; }
+  .xp-bar { flex: 1; background: rgba(124,58,237,0.15); border-radius: 100px; height: 8px; overflow: hidden; }
+  .xp-fill { height: 100%; background: var(--purple); border-radius: 100px; transition: width 0.5s ease; }
+  .xp-val { font-size: 12px; font-weight: 700; color: var(--purple); white-space: nowrap; }
+
+  .hidden { display: none !important; }
+  
+  .inline-edit { border: none; background: transparent; color: inherit; font: inherit; width: 100%; outline: none; }
+  .inline-edit:focus { background: var(--accent-soft); border-radius: 4px; padding: 2px 4px; }
+  
+  .empty-state { text-align: center; padding: 40px; color: var(--text-muted); }
+  .empty-state .empty-icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state .empty-title { font-size: 15px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
+  
+  .divider { height: 1px; background: var(--border); margin: 20px 0; }
+</style>
+</head>
+<body>
+
+<!-- Sidebar -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <div class="workspace-name">
+      <div class="workspace-icon">🧠</div>
+      <span>Life OS 2026</span>
+    </div>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">الرئيسية</div>
+    <button class="nav-item active" onclick="navigate('dashboard')">
+      <span class="icon">🏠</span> لوحة القيادة
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">المتابعة</div>
+    <button class="nav-item" onclick="navigate('habits')">
+      <span class="icon">✅</span> العادات
+    </button>
+    <button class="nav-item" onclick="navigate('skills')">
+      <span class="icon">💼</span> المهارات
+    </button>
+    <button class="nav-item" onclick="navigate('goals')">
+      <span class="icon">🎯</span> الأهداف
+    </button>
+    <button class="nav-item" onclick="navigate('books')">
+      <span class="icon">📚</span> الكتب والتعلم
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">المالية</div>
+    <button class="nav-item" onclick="navigate('savings')">
+      <span class="icon">💰</span> المدخرات
+    </button>
+    <button class="nav-item" onclick="navigate('projects')">
+      <span class="icon">🚀</span> المشاريع
+    </button>
+  </div>
+  <div class="nav-section">
+    <div class="nav-label">اليوميات</div>
+    <button class="nav-item" onclick="navigate('notes')">
+      <span class="icon">📝</span> الملاحظات
+    </button>
+    <button class="nav-item" onclick="navigate('gratitude')">
+      <span class="icon">🙏</span> الامتنان
+    </button>
+  </div>
+  <div class="sidebar-footer">
+    <div class="dark-toggle" onclick="toggleDark()">
+      <span id="dark-icon">🌙</span>
+      <span id="dark-label">الوضع الداكن</span>
+    </div>
+  </div>
+</nav>
+
+<!-- Main -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="search-bar" onclick="openCmd()">
+        <span>🔍</span>
+        <span>بحث سريع...</span>
+        <kbd>Ctrl K</kbd>
+      </div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button class="btn btn-sm" onclick="exportCSV()">📥 تصدير CSV</button>
+      <button class="btn btn-sm btn-primary" onclick="openAddModal()">+ إضافة</button>
+    </div>
+  </div>
+
+  <div id="page-content" style="flex:1;overflow-y:auto;"></div>
+</div>
+
+<!-- Command Palette -->
+<div class="cmd-overlay" id="cmd-overlay" onclick="closeCmd(event)">
+  <div class="cmd-palette" onclick="event.stopPropagation()">
+    <div class="cmd-input-wrap">
+      <span>🔍</span>
+      <input class="cmd-input" id="cmd-input" placeholder="ابحث أو اكتب أمرًا..." oninput="filterCmd()" onkeydown="cmdKey(event)">
+    </div>
+    <div class="cmd-results" id="cmd-results"></div>
+  </div>
+</div>
+
+<!-- Add Modal -->
+<div class="modal-overlay" id="add-modal" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">إضافة عنصر جديد</div>
+      <button class="modal-close" onclick="closeAddModal()">✕</button>
+    </div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<script>
+// ==================== DATA STORE ====================
+const store = {
+  habits: [
+    { id:1, name:'اروح الجيم ثلاث مرات أسبوعياً 🏋️', category:'صحة', streak:4, doneToday:false, weekData:['رائع','جيد','رائع','غير جيد'], xp:80 },
+    { id:2, name:'اوقف شرب القهوة بعد الساعة الثانية', category:'صحة', streak:3, doneToday:false, weekData:['رائع','غير جيد','رائع','رائع'], xp:75 },
+    { id:3, name:'اقرأ 15 صفحة يومياً 📖', category:'تعلم', streak:4, doneToday:false, weekData:['رائع','رائع','جيد','رائع'], xp:90 },
+    { id:4, name:'أبدأ يومي بكوب ماء 💧', category:'صحة', streak:4, doneToday:false, weekData:['رائع','رائع','رائع','رائع'], xp:100 },
+    { id:5, name:'اتعلم كلمتين إنجليزي يومياً', category:'تعلم', streak:4, doneToday:false, weekData:['رائع','جيد','جيد','رائع'], xp:85 },
+    { id:6, name:'اقرأ أذكار الصباح والمساء', category:'روحاني', streak:3, doneToday:false, weekData:['جيد','رائع','رائع','جيد'], xp:70 },
+    { id:7, name:'📖 قراءة القرآن', category:'روحاني', streak:0, doneToday:false, weekData:[], xp:0 },
+    { id:8, name:'🌙 حفظ 5 آيات', category:'روحاني', streak:0, doneToday:false, weekData:[], xp:0 },
+    { id:9, name:'🌅 أذكار الصباح', category:'روحاني', streak:0, doneToday:false, weekData:[], xp:0 },
+    { id:10, name:'💧 شرب الماء', category:'صحة', streak:0, doneToday:false, weekData:[], xp:0 },
+    { id:11, name:'🏃 ممارسة الرياضة', category:'صحة', streak:0, doneToday:false, weekData:[], xp:0 },
+    { id:12, name:'🥗 أكل صحي', category:'صحة', streak:0, doneToday:false, weekData:[], xp:0 },
+  ],
+  skills: [
+    { id:1, name:'💻 البرمجة', category:'تقنية', current:'مبتدئ', target:'متقدم', hours:0, progress:15 },
+    { id:2, name:'🌐 تطوير الويب', category:'تقنية', current:'مبتدئ', target:'متوسط', hours:0, progress:10 },
+    { id:3, name:'📱 Flutter', category:'تقنية', current:'مبتدئ', target:'متوسط', hours:0, progress:5 },
+    { id:4, name:'🗄️ SQL', category:'بيانات', current:'مبتدئ', target:'متقدم', hours:0, progress:20 },
+    { id:5, name:'📊 Power BI', category:'بيانات', current:'مبتدئ', target:'متقدم', hours:0, progress:8 },
+    { id:6, name:'🎨 UI/UX', category:'تصميم', current:'مبتدئ', target:'محترف', hours:0, progress:12 },
+    { id:7, name:'🤖 الذكاء الاصطناعي', category:'تقنية', current:'مبتدئ', target:'متوسط', hours:0, progress:18 },
+  ],
+  goals: [
+    { id:1, type:'التعليم', title:'احصل على معدل تراكمي 4.5 بنهاية العام', how:'تقدير ممتاز في جميع المقررات', status:'جاري', target:'4.5', progress:30 },
+    { id:2, type:'المهنة', title:'بحلول يوليو 2026 احصل على شهادة PMP', how:'سجّل في المقرر واستعد للاختبار', status:'مكتمل', target:'شهادة', progress:100 },
+    { id:3, type:'المالية', title:'أضف 30,000 ريال إلى مدخراتك بنهاية العام', how:'وفّر 2,500 ريال شهرياً', status:'جاري', target:'30,000', progress:45 },
+    { id:4, type:'المتعة', title:'استمتع برحلة إلى روما وباريس هذا الصيف', how:'خطط للإجازة والميزانية والتأشيرة', status:'لم يبدأ', target:'ختم 2', progress:0 },
+  ],
+  books: [
+    { id:1, title:'', category:'', status:'لم يبدأ', rating:0, notes:'' },
+    { id:2, title:'', category:'', status:'لم يبدأ', rating:0, notes:'' },
+  ],
+  savings: [
+    { month:'يناير 2026', salary:10000, saved:940, invested:490, balance:940, net:1430, pct:9.4 },
+    { month:'فبراير 2026', salary:10000, saved:2200, invested:200, balance:3140, net:3830, pct:22 },
+    { month:'مارس 2026', salary:15000, saved:4500, invested:1000, balance:7640, net:9330, pct:30 },
+  ],
+  projects: [
+    { id:1, idea:'', desc:'', stage:'فكرة', progress:0, next:'', deadline:'' },
+    { id:2, idea:'', desc:'', stage:'فكرة', progress:0, next:'', deadline:'' },
+  ],
+  notes: [
+    { id:1, title:'تأمل الصباح', date:'2026-06-01', content:'اليوم بدأت بكوب ماء وقراءة الأذكار، شعرت بطاقة رائعة طوال اليوم.', tags:['يومي','صحة'] },
+    { id:2, title:'خطة الأسبوع', date:'2026-06-08', content:'هذا الأسبوع سأركز على المراجعة لاختبار قاعدة البيانات وتطوير مشروع Flutter.', tags:['عمل','تعلم'] },
+  ],
+  gratitude: [
+    'عرضت تقدم مشروعي على الإدارة وكنت واثقة من نفسي',
+    'مشيت عشرة آلاف خطوة مع صديقتي',
+    'رُشِّحت للمشاركة بالمسابقة بعد تدريب سنوات',
+    'شريت عباية جديدة وكانت حلوة مرّة',
+    'صليت التراويح طول الأسبوع وحسيت براحة',
+    'روحت جدة مع صديقتي واستمتعت بالتخطيط',
+  ],
+  xp: 420,
+  xpLevel: 5,
+  xpMax: 600,
+};
+
+const quotes = [
+  '"النجاح هو مجموع جهود صغيرة تتكرر يومًا بعد يوم." — روبرت كولير',
+  '"الانضباط هو الجسر بين أهدافك وإنجازاتك." — جيم رون',
+  '"كل يوم هو فرصة لتكون أفضل مما كنت عليه أمس."',
+  '"الشخص الناجح يفعل ما لا يريد فعله الشخص الفاشل." — توماس هكسلي',
+  '"استثمر في نفسك — إنه أفضل استثمار يمكنك القيام به." — وارن بافيت',
+];
+
+let currentPage = 'dashboard';
+let dark = false;
+
+// ==================== NAVIGATION ====================
+function navigate(page) {
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  const map = { dashboard:'لوحة القيادة', habits:'العادات', skills:'المهارات', goals:'الأهداف', books:'الكتب والتعلم', savings:'المدخرات', projects:'المشاريع', notes:'الملاحظات', gratitude:'الامتنان' };
+  document.querySelectorAll('.nav-item').forEach(el => {
+    if(el.textContent.includes(map[page])) el.classList.add('active');
+  });
+  renderPage(page);
+}
+
+function renderPage(page) {
+  const pages = { dashboard: renderDashboard, habits: renderHabits, skills: renderSkills, goals: renderGoals, books: renderBooks, savings: renderSavings, projects: renderProjects, notes: renderNotes, gratitude: renderGratitude };
+  document.getElementById('page-content').innerHTML = '';
+  const div = document.createElement('div');
+  div.className = 'page';
+  div.innerHTML = pages[page]();
+  document.getElementById('page-content').appendChild(div);
+  attachHandlers(page);
+}
+
+// ==================== DASHBOARD ====================
+function renderDashboard() {
+  const today = new Date();
+  const dayNames = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+  const monthNames = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const doneTodayCount = store.habits.filter(h => h.doneToday).length;
+  const completedGoals = store.goals.filter(g => g.status === 'مكتمل').length;
+  const totalSaved = store.savings.reduce((a,b) => a + b.saved, 0);
+  const quote = quotes[today.getDay() % quotes.length];
+
+  // Week days
+  const weekDays = [];
+  for(let i=6; i>=0; i--) {
+    const d = new Date(today); d.setDate(today.getDate() - i);
+    weekDays.push({ date: d.getDate(), day: dayNames[d.getDay()], isToday: i === 0 });
+  }
+
+  return `
+    <div class="page-title">مرحباً بك 👋</div>
+    <div class="page-subtitle">${dayNames[today.getDay()]}، ${today.getDate()} ${monthNames[today.getMonth()]} ${today.getFullYear()}</div>
+
+    <div class="xp-bar-wrap">
+      <span class="xp-label">⚡ المستوى ${store.xpLevel}</span>
+      <div class="xp-bar"><div class="xp-fill" style="width:${(store.xp/store.xpMax*100)}%"></div></div>
+      <span class="xp-val">${store.xp}/${store.xpMax} XP</span>
+    </div>
+
+    <div class="quote-block">
+      <div class="quote-text">${quote}</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-icon">✅</div>
+        <div class="stat-value">${doneTodayCount}/${store.habits.length}</div>
+        <div class="stat-label">عادات اليوم</div>
+        <div class="stat-badge badge-green">↑ متقدم</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🎯</div>
+        <div class="stat-value">${completedGoals}/${store.goals.length}</div>
+        <div class="stat-label">الأهداف المكتملة</div>
+        <div class="stat-badge badge-blue">20%</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value">${totalSaved.toLocaleString()}</div>
+        <div class="stat-label">إجمالي المدخرات</div>
+        <div class="stat-badge badge-green">ريال</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📚</div>
+        <div class="stat-value">${store.books.filter(b=>b.status==='مكتمل').length}</div>
+        <div class="stat-label">كتب مكتملة</div>
+        <div class="stat-badge badge-orange">من ${store.books.length}</div>
+      </div>
+    </div>
+
+    <div class="quick-add-row">
+      <button class="btn" onclick="openAddModal('habit')">+ عادة</button>
+      <button class="btn" onclick="openAddModal('skill')">+ مهارة</button>
+      <button class="btn" onclick="openAddModal('note')">+ ملاحظة</button>
+      <button class="btn" onclick="openAddModal('goal')">+ هدف</button>
+    </div>
+
+    <div class="block">
+      <div class="block-title">📅 عادات اليوم</div>
+      <div class="habit-list" id="today-habits">
+        ${store.habits.slice(0,8).map(h => `
+          <div class="habit-row" onclick="toggleHabit(${h.id})">
+            <div class="habit-check ${h.doneToday ? 'done' : ''}" id="check-${h.id}">${h.doneToday ? '✓' : ''}</div>
+            <span class="habit-name" style="${h.doneToday ? 'text-decoration:line-through;opacity:0.5' : ''}">${h.name}</span>
+            <span class="habit-cat">${h.category}</span>
+            ${h.streak > 0 ? `<span class="habit-streak">🔥 ${h.streak}</span>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+      <div class="block">
+        <div class="block-title">📊 نظرة الأسبوع</div>
+        <div class="week-grid">
+          ${weekDays.map(d => `
+            <div class="week-day ${d.isToday ? 'today' : ''}">
+              <div>${d.date}</div>
+              <div class="week-day-label">${d.day.slice(0,3)}</div>
+            </div>
+          `).join('')}
+        </div>
+        <div style="margin-top:12px;">
+          ${store.habits.slice(0,4).map(h => `
+            <div style="margin-bottom:8px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:3px;">
+                <span style="color:var(--text-secondary)">${h.name.slice(0,25)}${h.name.length>25?'...':''}</span>
+                <span style="color:var(--text-muted)">${h.weekData.filter(w=>w==='رائع').length * 25}%</span>
+              </div>
+              <div class="progress-wrap"><div class="progress-fill fill-green" style="width:${h.weekData.filter(w=>w==='رائع').length * 25}%"></div></div>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+
+      <div class="block">
+        <div class="block-title">🎯 الأهداف الجارية</div>
+        ${store.goals.filter(g=>g.status==='جاري').map(g => `
+          <div style="margin-bottom:14px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <div style="font-size:13px;font-weight:500;">${g.title.slice(0,40)}${g.title.length>40?'...':''}</div>
+              <span style="font-size:11px;font-weight:700;color:var(--accent)">${g.progress}%</span>
+            </div>
+            <div class="progress-wrap"><div class="progress-fill fill-blue" style="width:${g.progress}%"></div></div>
+            <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">${g.type}</div>
+          </div>
+        `).join('')}
+        <button class="btn btn-sm" onclick="navigate('goals')" style="margin-top:4px">عرض الكل →</button>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== HABITS ====================
+function renderHabits() {
+  let activeFilter = 'الكل';
+  const cats = ['الكل', ...new Set(store.habits.map(h => h.category))];
+
+  return `
+    <div class="page-title">✅ العادات</div>
+    <div class="page-subtitle">تتبع عاداتك اليومية وبناء روتين منتظم</div>
+
+    <div class="filter-bar" id="habit-filters">
+      ${cats.map(c => `<div class="filter-chip ${c==='الكل'?'active':''}" onclick="filterHabits('${c}', this)">${c}</div>`).join('')}
+      <button class="btn btn-sm btn-primary" onclick="openAddModal('habit')" style="margin-right:auto">+ إضافة عادة</button>
+    </div>
+
+    <div class="block" style="padding:0;overflow:hidden">
+      <table class="db-table" id="habits-table">
+        <thead>
+          <tr>
+            <th style="width:32px"></th>
+            <th>العادة</th>
+            <th>الفئة</th>
+            <th>السلسلة 🔥</th>
+            <th>الأسبوع الأول</th>
+            <th>الأسبوع الثاني</th>
+            <th>الأسبوع الثالث</th>
+            <th>الأسبوع الرابع</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${store.habits.map(h => `
+            <tr data-cat="${h.category}" data-id="${h.id}">
+              <td><div class="habit-check ${h.doneToday?'done':''}" onclick="toggleHabit(${h.id})">${h.doneToday?'✓':''}</div></td>
+              <td style="font-weight:500">${h.name}</td>
+              <td><span class="tag level-mid">${h.category}</span></td>
+              <td style="font-weight:700;color:var(--orange)">${h.streak > 0 ? '🔥 ' + h.streak : '—'}</td>
+              ${[0,1,2,3].map(i => `<td>${ratingBadge(h.weekData[i])}</td>`).join('')}
+              <td><span class="tag ${h.doneToday ? 'status-done' : 'status-idle'}">${h.doneToday ? 'مكتمل' : 'معلق'}</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function ratingBadge(r) {
+  if(!r) return '<span style="color:var(--border)">—</span>';
+  const map = { 'رائع': 'status-done', 'جيد': 'status-prog', 'غير جيد': 'badge-orange' };
+  return `<span class="tag ${map[r]||''}">${r}</span>`;
+}
+
+function filterHabits(cat, el) {
+  document.querySelectorAll('#habit-filters .filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#habits-table tbody tr').forEach(row => {
+    row.style.display = (cat === 'الكل' || row.dataset.cat === cat) ? '' : 'none';
+  });
+}
+
+// ==================== SKILLS ====================
+function renderSkills() {
+  const levelMap = { 'مبتدئ': 'level-beginner', 'متوسط': 'level-mid', 'متقدم': 'level-adv', 'محترف': 'level-pro' };
+
+  return `
+    <div class="page-title">💼 المهارات المهنية</div>
+    <div class="page-subtitle">تطوير مهاراتك نحو السوق</div>
+
+    <div class="filter-bar">
+      ${['الكل','تقنية','بيانات','تصميم'].map((c,i) => `<div class="filter-chip ${i===0?'active':''}" onclick="filterSkills('${c}',this)">${c}</div>`).join('')}
+      <button class="btn btn-sm btn-primary" onclick="openAddModal('skill')" style="margin-right:auto">+ إضافة مهارة</button>
+    </div>
+
+    <div class="block" style="padding:0;overflow:hidden">
+      <table class="db-table" id="skills-table">
+        <thead>
+          <tr>
+            <th>المهارة</th>
+            <th>الفئة</th>
+            <th>المستوى الحالي</th>
+            <th>المستهدف</th>
+            <th>التقدم</th>
+            <th>ساعات التعلم</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${store.skills.map(s => `
+            <tr data-cat="${s.category}" data-id="${s.id}">
+              <td style="font-weight:600">${s.name}</td>
+              <td><span class="tag level-mid">${s.category}</span></td>
+              <td><span class="tag ${levelMap[s.current]||''}">${s.current}</span></td>
+              <td><span class="tag ${levelMap[s.target]||''}">${s.target}</span></td>
+              <td style="min-width:120px">
+                <div style="display:flex;align-items:center;gap:8px">
+                  <div class="progress-wrap" style="flex:1"><div class="progress-fill fill-blue" style="width:${s.progress}%"></div></div>
+                  <span style="font-size:11px;font-weight:600;color:var(--accent)">${s.progress}%</span>
+                </div>
+              </td>
+              <td>
+                <input type="number" value="${s.hours}" min="0" style="width:60px;padding:3px 6px;border:1px solid var(--border);border-radius:4px;background:var(--bg);color:var(--text);font-size:12px" onchange="updateSkillHours(${s.id}, this.value)">
+                <span style="font-size:11px;color:var(--text-muted)"> ساعة</span>
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+
+    <div style="margin-top:20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px">
+      ${store.skills.map(s => `
+        <div class="block" style="padding:16px;cursor:pointer" onclick="editSkill(${s.id})">
+          <div style="font-size:20px;margin-bottom:8px">${s.name.split(' ')[0]}</div>
+          <div style="font-weight:600;font-size:13px;margin-bottom:4px">${s.name.replace(/^[^\s]+\s/,'')}</div>
+          <div style="margin-bottom:8px"><span class="tag ${levelMap[s.current]||''}" style="font-size:11px">${s.current}</span> → <span class="tag ${levelMap[s.target]||''}" style="font-size:11px">${s.target}</span></div>
+          <div class="progress-wrap"><div class="progress-fill fill-blue" style="width:${s.progress}%"></div></div>
+          <div style="font-size:11px;color:var(--text-muted);margin-top:6px;text-align:left">${s.progress}%</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function filterSkills(cat, el) {
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#skills-table tbody tr').forEach(row => {
+    row.style.display = (cat === 'الكل' || row.dataset.cat === cat) ? '' : 'none';
+  });
+}
+
+function updateSkillHours(id, val) {
+  const s = store.skills.find(s => s.id === id);
+  if(s) s.hours = parseInt(val) || 0;
+}
+
+// ==================== GOALS ====================
+function renderGoals() {
+  const statusColors = { 'مكتمل':'status-done', 'جاري':'status-prog', 'لم يبدأ':'status-idle' };
+  return `
+    <div class="page-title">🎯 الأهداف السنوية ٢٠٢٦</div>
+    <div class="page-subtitle">أهدافك الكبيرة للعام</div>
+    <button class="btn btn-primary" onclick="openAddModal('goal')" style="margin-bottom:20px">+ إضافة هدف</button>
+
+    ${store.goals.map(g => `
+      <div class="goal-card">
+        <div class="goal-header">
+          <div class="goal-title">${g.title}</div>
+          <span class="tag ${statusColors[g.status]||''}">${g.status}</span>
+        </div>
+        <div class="goal-meta">
+          <span class="tag level-mid">${g.type}</span>
+          <span style="font-size:12px;color:var(--text-muted)">الهدف: ${g.target}</span>
+        </div>
+        <div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">💡 ${g.how}</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div class="progress-wrap" style="flex:1"><div class="progress-fill fill-${g.status==='مكتمل'?'green':'blue'}" style="width:${g.progress}%"></div></div>
+          <span style="font-size:13px;font-weight:700;color:var(--accent)">${g.progress}%</span>
+          <input type="range" min="0" max="100" value="${g.progress}" style="width:100px" onchange="updateGoalProgress(${g.id}, this.value)">
+        </div>
+      </div>
+    `).join('')}
+  `;
+}
+
+function updateGoalProgress(id, val) {
+  const g = store.goals.find(g => g.id === id);
+  if(g) { g.progress = parseInt(val); if(g.progress === 100) g.status = 'مكتمل'; renderPage(currentPage); }
+}
+
+// ==================== BOOKS ====================
+function renderBooks() {
+  const statusColors = { 'مكتمل':'status-done', 'جاري':'status-prog', 'لم يبدأ':'status-idle' };
+  return `
+    <div class="page-title">📚 الكتب والتعلم</div>
+    <div class="page-subtitle">قائمة القراءة والدورات التعليمية</div>
+    <button class="btn btn-primary" onclick="openAddModal('book')" style="margin-bottom:20px">+ إضافة كتاب</button>
+
+    <div class="block" style="padding:0;overflow:hidden">
+      <table class="db-table">
+        <thead>
+          <tr><th>#</th><th>الكتاب / الدورة</th><th>الفئة</th><th>الحالة</th><th>التقييم</th><th>الدروس</th></tr>
+        </thead>
+        <tbody>
+          ${store.books.map((b,i) => `
+            <tr>
+              <td style="color:var(--text-muted)">${i+1}</td>
+              <td><input class="inline-edit" value="${b.title}" placeholder="اسم الكتاب..." onchange="store.books[${i}].title=this.value" style="font-weight:500"></td>
+              <td><input class="inline-edit" value="${b.category}" placeholder="الفئة..." onchange="store.books[${i}].category=this.value" style="font-size:12px"></td>
+              <td>
+                <select style="border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:12px;background:var(--bg);color:var(--text)" onchange="store.books[${i}].status=this.value">
+                  <option ${b.status==='لم يبدأ'?'selected':''}>لم يبدأ</option>
+                  <option ${b.status==='جاري'?'selected':''}>جاري</option>
+                  <option ${b.status==='مكتمل'?'selected':''}>مكتمل</option>
+                </select>
+              </td>
+              <td>
+                <div style="display:flex;gap:2px">
+                  ${[1,2,3,4,5].map(n => `<span style="cursor:pointer;color:${n<=b.rating?'#f59e0b':'var(--border)'};font-size:14px" onclick="store.books[${i}].rating=${n};renderPage('books')">★</span>`).join('')}
+                </div>
+              </td>
+              <td><input class="inline-edit" value="${b.notes}" placeholder="الدروس..." onchange="store.books[${i}].notes=this.value" style="font-size:12px;color:var(--text-secondary)"></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+    <button class="btn" onclick="addBook()" style="margin-top:8px">+ سطر جديد</button>
+  `;
+}
+
+function addBook() {
+  store.books.push({ id: Date.now(), title:'', category:'', status:'لم يبدأ', rating:0, notes:'' });
+  renderPage('books');
+}
+
+// ==================== SAVINGS ====================
+function renderSavings() {
+  const totalSaved = store.savings.reduce((a,b) => a+b.saved, 0);
+  const totalNet = store.savings.reduce((a,b) => a+b.net, 0);
+  const goal = 30000;
+
+  return `
+    <div class="page-title">💰 المدخرات والاستثمار</div>
+    <div class="page-subtitle">متابعة شهرية للمدخرات والنمو المالي</div>
+
+    <div class="stats-row" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card">
+        <div class="stat-icon">💰</div>
+        <div class="stat-value">${totalSaved.toLocaleString()}</div>
+        <div class="stat-label">إجمالي المدخرات (ريال)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">📈</div>
+        <div class="stat-value">${((totalSaved/goal)*100).toFixed(0)}%</div>
+        <div class="stat-label">نحو هدف 30,000 ريال</div>
+        <div class="progress-wrap" style="margin-top:8px"><div class="progress-fill fill-green" style="width:${(totalSaved/goal)*100}%"></div></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon">🏦</div>
+        <div class="stat-value">${totalNet.toLocaleString()}</div>
+        <div class="stat-label">صافي الثروة (ريال)</div>
+      </div>
+    </div>
+
+    <div class="block">
+      <div class="block-title">📊 المدخرات الشهرية</div>
+      ${store.savings.map(s => `
+        <div class="savings-bar-wrap">
+          <div class="savings-bar-label">
+            <span>${s.month}</span>
+            <span class="savings-bar-val">${s.saved.toLocaleString()} ريال <span style="color:var(--text-muted);font-weight:400">(${s.pct}%)</span></span>
+          </div>
+          <div class="progress-wrap" style="height:10px">
+            <div class="progress-fill fill-green" style="width:${(s.saved/goal)*100}%"></div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+
+    <div class="block" style="padding:0;overflow:hidden">
+      <table class="db-table">
+        <thead>
+          <tr><th>الشهر</th><th>الراتب</th><th>المدخرات</th><th>الاستثمار</th><th>الرصيد التراكمي</th><th>نسبة الادخار</th></tr>
+        </thead>
+        <tbody>
+          ${store.savings.map(s => `
+            <tr>
+              <td style="font-weight:600">${s.month}</td>
+              <td>${s.salary.toLocaleString()}</td>
+              <td style="color:var(--green);font-weight:600">${s.saved.toLocaleString()}</td>
+              <td style="color:var(--purple)">${s.invested.toLocaleString()}</td>
+              <td style="font-weight:600">${s.balance.toLocaleString()}</td>
+              <td><span class="tag ${s.pct>=20?'status-done':'status-prog'}">${s.pct}%</span></td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// ==================== PROJECTS ====================
+function renderProjects() {
+  const stageColors = { 'فكرة':'status-idle', 'بحث':'badge-orange', 'تطوير':'status-prog', 'إطلاق':'status-done' };
+  return `
+    <div class="page-title">🚀 الأعمال والمشاريع</div>
+    <div class="page-subtitle">أفكارك الريادية في طور التنفيذ</div>
+    <button class="btn btn-primary" onclick="addProject()" style="margin-bottom:20px">+ إضافة مشروع</button>
+
+    <div class="block" style="padding:0;overflow:hidden">
+      <table class="db-table">
+        <thead>
+          <tr><th>#</th><th>الفكرة</th><th>الوصف</th><th>المرحلة</th><th>الخطوة التالية</th><th>التقدم</th></tr>
+        </thead>
+        <tbody>
+          ${store.projects.map((p,i) => `
+            <tr>
+              <td style="color:var(--text-muted)">${i+1}</td>
+              <td><input class="inline-edit" value="${p.idea}" placeholder="اسم الفكرة..." onchange="store.projects[${i}].idea=this.value" style="font-weight:600"></td>
+              <td><input class="inline-edit" value="${p.desc}" placeholder="وصف مختصر..." onchange="store.projects[${i}].desc=this.value" style="font-size:12px;color:var(--text-secondary)"></td>
+              <td>
+                <select style="border:1px solid var(--border);border-radius:4px;padding:2px 6px;font-size:12px;background:var(--bg);color:var(--text)" onchange="store.projects[${i}].stage=this.value;renderPage('projects')">
+                  ${['فكرة','بحث','تطوير','إطلاق'].map(s => `<option ${p.stage===s?'selected':''}>${s}</option>`).join('')}
+                </select>
+              </td>
+              <td><input class="inline-edit" value="${p.next}" placeholder="الخطوة القادمة..." onchange="store.projects[${i}].next=this.value" style="font-size:12px"></td>
+              <td style="min-width:100px">
+                <div style="display:flex;align-items:center;gap:6px">
+                  <div class="progress-wrap" style="flex:1;height:4px"><div class="progress-fill fill-purple" style="width:${p.progress}%"></div></div>
+                  <span style="font-size:11px">${p.progress}%</span>
+                </div>
+                <input type="range" min="0" max="100" value="${p.progress}" style="width:100%;margin-top:4px" onchange="store.projects[${i}].progress=parseInt(this.value);renderPage('projects')">
+              </td>
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+function addProject() {
+  store.projects.push({ id: Date.now(), idea:'', desc:'', stage:'فكرة', progress:0, next:'', deadline:'' });
+  renderPage('projects');
+}
+
+// ==================== NOTES ====================
+function renderNotes() {
+  return `
+    <div class="page-title">📝 الملاحظات واليوميات</div>
+    <div class="page-subtitle">أفكارك وتأملاتك في مكان واحد</div>
+
+    <div style="display:flex;gap:8px;margin-bottom:20px">
+      <button class="btn btn-primary" onclick="openAddModal('note')">+ ملاحظة جديدة</button>
+      <button class="btn" onclick="addReflection()">📋 قالب التأمل اليومي</button>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px">
+      ${store.notes.map((n,i) => `
+        <div class="note-card" onclick="openNote(${i})">
+          <div class="note-date">${n.date} · ${n.tags.map(t=>`<span style="background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:4px;font-size:11px">${t}</span>`).join(' ')}</div>
+          <div style="font-weight:600;font-size:14px;margin-bottom:6px">${n.title}</div>
+          <div class="note-preview">${n.content.slice(0,100)}${n.content.length>100?'...':''}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function openNote(i) {
+  const n = store.notes[i];
+  document.getElementById('modal-title').textContent = n.title || 'ملاحظة';
+  document.getElementById('modal-body').innerHTML = `
+    <div style="margin-bottom:12px">
+      <input class="form-input" value="${n.title}" placeholder="العنوان..." onchange="store.notes[${i}].title=this.value" style="font-size:18px;font-weight:700;border:none;padding:0;margin-bottom:8px">
+      <div style="font-size:12px;color:var(--text-muted)">${n.date}</div>
+    </div>
+    <div class="divider"></div>
+    <textarea class="form-input" rows="12" style="resize:none;border:none;font-size:14px;line-height:1.8" onchange="store.notes[${i}].content=this.value">${n.content}</textarea>
+  `;
+  document.getElementById('add-modal').classList.add('open');
+}
+
+function addReflection() {
+  const today = new Date().toISOString().split('T')[0];
+  store.notes.unshift({ id: Date.now(), title:'تأمل ' + today, date: today, content:'🌅 أفضل شيء اليوم:\n\n💡 شيء تعلمته:\n\n🎯 هدف الغد:\n\n🙏 أشكر الله على:', tags:['يومي'] });
+  renderPage('notes');
+}
+
+// ==================== GRATITUDE ====================
+function renderGratitude() {
+  return `
+    <div class="page-title">🙏 قائمة الامتنان</div>
+    <div class="page-subtitle">سجّل اللحظات التي تملأ قلبك بالشكر</div>
+
+    <div class="block">
+      <div class="block-title">هذا الأسبوع</div>
+      ${store.gratitude.map((g,i) => `
+        <div style="display:flex;align-items:start;gap:12px;padding:10px 0;border-bottom:1px solid var(--border)">
+          <span style="color:var(--green);font-size:16px;flex-shrink:0">🌟</span>
+          <input class="inline-edit" value="${g}" onchange="store.gratitude[${i}]=this.value" style="flex:1;font-size:14px;line-height:1.6">
+          <button onclick="store.gratitude.splice(${i},1);renderPage('gratitude')" style="background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px">✕</button>
+        </div>
+      `).join('')}
+      <button class="btn" onclick="addGratitude()" style="margin-top:12px">+ إضافة شكر</button>
+    </div>
+  `;
+}
+
+function addGratitude() {
+  store.gratitude.push('');
+  renderPage('gratitude');
+}
+
+// ==================== HANDLERS ====================
+function attachHandlers(page) {}
+
+function toggleHabit(id) {
+  const h = store.habits.find(h => h.id === id);
+  if(!h) return;
+  h.doneToday = !h.doneToday;
+  if(h.doneToday) { h.streak++; store.xp += 10; }
+  else { h.streak = Math.max(0, h.streak - 1); store.xp = Math.max(0, store.xp - 10); }
+  renderPage(currentPage);
+}
+
+function editSkill(id) { openAddModal('skill-edit', id); }
+
+// ==================== MODAL ====================
+function openAddModal(type, editId) {
+  const modal = document.getElementById('add-modal');
+  const body = document.getElementById('modal-body');
+  const title = document.getElementById('modal-title');
+
+  if(type === 'habit') {
+    title.textContent = 'إضافة عادة جديدة';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">اسم العادة</label><input class="form-input" id="new-habit-name" placeholder="مثال: اقرأ 10 صفحات يومياً 📚"></div>
+      <div class="form-group"><label class="form-label">الفئة</label>
+        <select class="form-select" id="new-habit-cat"><option>صحة</option><option>تعلم</option><option>روحاني</option><option>مالية</option><option>اجتماعي</option></select>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" onclick="closeAddModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveHabit()">حفظ</button>
+      </div>
+    `;
+  } else if(type === 'skill') {
+    title.textContent = 'إضافة مهارة جديدة';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">اسم المهارة</label><input class="form-input" id="new-skill-name" placeholder="مثال: 🐍 Python"></div>
+      <div class="form-group"><label class="form-label">الفئة</label>
+        <select class="form-select" id="new-skill-cat"><option>تقنية</option><option>بيانات</option><option>تصميم</option><option>أعمال</option><option>مهارات ناعمة</option></select>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label class="form-label">المستوى الحالي</label>
+          <select class="form-select" id="new-skill-cur"><option>مبتدئ</option><option>متوسط</option><option>متقدم</option><option>محترف</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">المستهدف</label>
+          <select class="form-select" id="new-skill-tgt"><option>مبتدئ</option><option>متوسط</option><option>متقدم</option><option>محترف</option></select>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" onclick="closeAddModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveSkill()">حفظ</button>
+      </div>
+    `;
+  } else if(type === 'goal') {
+    title.textContent = 'إضافة هدف جديد';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">الهدف</label><input class="form-input" id="new-goal-title" placeholder="ماذا تريد أن تحقق؟"></div>
+      <div class="form-group"><label class="form-label">كيف ستحققه؟</label><input class="form-input" id="new-goal-how" placeholder="الخطوات الرئيسية..."></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+        <div class="form-group"><label class="form-label">الفئة</label>
+          <select class="form-select" id="new-goal-type"><option>التعليم</option><option>المهنة</option><option>المالية</option><option>الصحة</option><option>المتعة</option></select>
+        </div>
+        <div class="form-group"><label class="form-label">الهدف الرقمي</label><input class="form-input" id="new-goal-target" placeholder="مثال: 4.5 أو 30000"></div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" onclick="closeAddModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveGoal()">حفظ</button>
+      </div>
+    `;
+  } else if(type === 'note') {
+    title.textContent = 'ملاحظة جديدة';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">العنوان</label><input class="form-input" id="new-note-title" placeholder="عنوان الملاحظة..."></div>
+      <div class="form-group"><label class="form-label">المحتوى</label><textarea class="form-input" id="new-note-content" rows="6" placeholder="اكتب ملاحظتك هنا..." style="resize:none"></textarea></div>
+      <div class="form-group"><label class="form-label">الوسوم (مفصولة بفواصل)</label><input class="form-input" id="new-note-tags" placeholder="يومي، عمل، تعلم..."></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" onclick="closeAddModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveNote()">حفظ</button>
+      </div>
+    `;
+  } else if(type === 'book') {
+    title.textContent = 'إضافة كتاب';
+    body.innerHTML = `
+      <div class="form-group"><label class="form-label">اسم الكتاب</label><input class="form-input" id="new-book-title" placeholder="العنوان..."></div>
+      <div class="form-group"><label class="form-label">الفئة</label><input class="form-input" id="new-book-cat" placeholder="مثال: تطوير ذات، برمجة..."></div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:20px">
+        <button class="btn" onclick="closeAddModal()">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveBook()">حفظ</button>
+      </div>
+    `;
+  }
+
+  modal.classList.add('open');
+}
+
+function saveHabit() {
+  const name = document.getElementById('new-habit-name').value.trim();
+  const cat = document.getElementById('new-habit-cat').value;
+  if(!name) return;
+  store.habits.push({ id: Date.now(), name, category: cat, streak: 0, doneToday: false, weekData: [], xp: 0 });
+  closeAddModal();
+  if(currentPage === 'habits') renderPage('habits');
+  else if(currentPage === 'dashboard') renderPage('dashboard');
+}
+
+function saveSkill() {
+  const name = document.getElementById('new-skill-name').value.trim();
+  if(!name) return;
+  store.skills.push({ id: Date.now(), name, category: document.getElementById('new-skill-cat').value, current: document.getElementById('new-skill-cur').value, target: document.getElementById('new-skill-tgt').value, hours: 0, progress: 0 });
+  closeAddModal();
+  if(currentPage === 'skills') renderPage('skills');
+}
+
+function saveGoal() {
+  const title = document.getElementById('new-goal-title').value.trim();
+  if(!title) return;
+  store.goals.push({ id: Date.now(), title, how: document.getElementById('new-goal-how').value, type: document.getElementById('new-goal-type').value, target: document.getElementById('new-goal-target').value, status: 'لم يبدأ', progress: 0 });
+  closeAddModal();
+  if(currentPage === 'goals') renderPage('goals');
+}
+
+function saveNote() {
+  const title = document.getElementById('new-note-title').value.trim() || 'ملاحظة';
+  const content = document.getElementById('new-note-content').value.trim();
+  const tags = document.getElementById('new-note-tags').value.split('،').map(t=>t.trim()).filter(Boolean);
+  const today = new Date().toISOString().split('T')[0];
+  store.notes.unshift({ id: Date.now(), title, date: today, content, tags });
+  closeAddModal();
+  if(currentPage === 'notes') renderPage('notes');
+}
+
+function saveBook() {
+  const title = document.getElementById('new-book-title').value.trim();
+  if(!title) return;
+  store.books.push({ id: Date.now(), title, category: document.getElementById('new-book-cat').value, status: 'لم يبدأ', rating: 0, notes: '' });
+  closeAddModal();
+  if(currentPage === 'books') renderPage('books');
+}
+
+function closeAddModal() { document.getElementById('add-modal').classList.remove('open'); }
+function closeModal(e) { if(e.target === document.getElementById('add-modal')) closeAddModal(); }
+
+// ==================== COMMAND PALETTE ====================
+const cmdItems = [
+  { icon:'🏠', label:'لوحة القيادة', action: () => navigate('dashboard') },
+  { icon:'✅', label:'العادات', action: () => navigate('habits') },
+  { icon:'💼', label:'المهارات', action: () => navigate('skills') },
+  { icon:'🎯', label:'الأهداف', action: () => navigate('goals') },
+  { icon:'📚', label:'الكتب', action: () => navigate('books') },
+  { icon:'💰', label:'المدخرات', action: () => navigate('savings') },
+  { icon:'🚀', label:'المشاريع', action: () => navigate('projects') },
+  { icon:'📝', label:'الملاحظات', action: () => navigate('notes') },
+  { icon:'🙏', label:'الامتنان', action: () => navigate('gratitude') },
+  { icon:'+', label:'إضافة عادة جديدة', action: () => { closeCmd(); openAddModal('habit'); } },
+  { icon:'+', label:'إضافة هدف جديد', action: () => { closeCmd(); openAddModal('goal'); } },
+  { icon:'+', label:'إضافة ملاحظة', action: () => { closeCmd(); openAddModal('note'); } },
+  { icon:'📥', label:'تصدير CSV', action: exportCSV },
+  { icon:'🌙', label:'تبديل الوضع الداكن', action: toggleDark },
+];
+
+function openCmd() {
+  document.getElementById('cmd-overlay').classList.add('open');
+  document.getElementById('cmd-input').value = '';
+  document.getElementById('cmd-input').focus();
+  renderCmdResults('');
+}
+
+function closeCmd(e) {
+  if(!e || e.target === document.getElementById('cmd-overlay'))
+    document.getElementById('cmd-overlay').classList.remove('open');
+}
+
+function renderCmdResults(q) {
+  const filtered = q ? cmdItems.filter(i => i.label.includes(q)) : cmdItems;
+  document.getElementById('cmd-results').innerHTML = filtered.map((item, i) => `
+    <div class="cmd-item" onclick="item${i}_action()" data-idx="${i}">
+      <span class="cmd-icon">${item.icon}</span>
+      <span>${item.label}</span>
+    </div>
+  `).join('');
+  filtered.forEach((item, i) => {
+    const el = document.querySelector(`[data-idx="${i}"]`);
+    if(el) el.onclick = () => { closeCmd(); item.action(); };
+  });
+}
+
+function filterCmd() { renderCmdResults(document.getElementById('cmd-input').value); }
+
+function cmdKey(e) {
+  if(e.key === 'Escape') closeCmd();
+  if(e.key === 'Enter') {
+    const first = document.querySelector('.cmd-item');
+    if(first) first.click();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if((e.ctrlKey || e.metaKey) && e.key === 'k') { e.preventDefault(); openCmd(); }
+  if(e.key === 'Escape') { closeCmd(); closeAddModal(); }
+});
+
+// ==================== EXPORT ====================
+function exportCSV() {
+  const lines = ['العادات\n'];
+  lines.push('الاسم,الفئة,السلسلة,مكتمل اليوم');
+  store.habits.forEach(h => lines.push(`"${h.name}","${h.category}",${h.streak},${h.doneToday?'نعم':'لا'}`));
+  lines.push('\n\nالأهداف\n');
+  lines.push('العنوان,النوع,الحالة,التقدم');
+  store.goals.forEach(g => lines.push(`"${g.title}","${g.type}","${g.status}",${g.progress}%`));
+  lines.push('\n\nالمدخرات\n');
+  lines.push('الشهر,الراتب,المدخرات,الاستثمار,نسبة الادخار');
+  store.savings.forEach(s => lines.push(`"${s.month}",${s.salary},${s.saved},${s.invested},${s.pct}%`));
+
+  const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'life-os-export.csv'; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ==================== DARK MODE ====================
+function toggleDark() {
+  dark = !dark;
+  document.body.classList.toggle('dark', dark);
+  document.getElementById('dark-icon').textContent = dark ? '☀️' : '🌙';
+  document.getElementById('dark-label').textContent = dark ? 'وضع النهار' : 'الوضع الداكن';
+}
+
+// ==================== INIT ====================
+navigate('dashboard');
+</script>
+</body>
+</html>
